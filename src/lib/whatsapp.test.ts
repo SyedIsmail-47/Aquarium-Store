@@ -2,7 +2,8 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { catalog } from "../data/catalog";
 import { site } from "../data/site";
-import { bundleTotal, bundleUnitLines, cardPriceText, getProductById } from "../data/queries";
+import { bundleTotal, bundleUnitLines, cardPriceText, getProduct, getProductById } from "../data/queries";
+import { showcasePins } from "../data/showcase";
 import { bundleMessage, orderMessage, waLink } from "./whatsapp";
 
 function assert(condition: unknown, message: string): asserts condition {
@@ -155,6 +156,11 @@ for (const product of catalog.products) {
     assert(cardPriceText(product) === "Rs 4,300 per kg", cardPriceText(product));
     assert(!product.options.some((option) => option.id === "small"), `${product.id} size price`);
   }
+}
+
+for (const pin of showcasePins) {
+  assert(getProduct(pin.slug), `showcase pin missing ${pin.slug}`);
+  assert(pin.x > 2 && pin.x < 98 && pin.y > 2 && pin.y < 98, `pin ${pin.slug} is off the photo`);
 }
 
 console.log("whatsapp and catalog checks passed", counts);

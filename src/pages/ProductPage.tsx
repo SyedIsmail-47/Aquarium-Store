@@ -1,7 +1,8 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ProductCard } from "../components/ProductCard";
-import { SpecIcon, WhatsAppIcon } from "../components/Icons";
+import { CloseIcon, SpecIcon, WhatsAppIcon, ZoomIcon } from "../components/Icons";
+import { ProductRail } from "../components/ProductRail";
+import { Reveal } from "../components/Reveal";
 import { site } from "../data/site";
 import type { Product, SellOption } from "../data/types";
 import {
@@ -65,6 +66,16 @@ function ProductDetail({ product }: { product: Product }) {
   const [qty, setQty] = useState(product.kind === "shrimp" ? product.minimumOrder : 1);
   const [city, setCity] = useState("");
   const [weight, setWeight] = useState("");
+  const [zoomOpen, setZoomOpen] = useState(false);
+
+  useEffect(() => {
+    if (!zoomOpen) return;
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") setZoomOpen(false);
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [zoomOpen]);
 
   const selected = useMemo(() => {
     if (product.kind === "shrimp") {
@@ -132,16 +143,25 @@ function ProductDetail({ product }: { product: Product }) {
         <div className="product-hero">
           <div>
             <div className="gallery">
-              <div className="gallery-main">
+              <button
+                type="button"
+                className="gallery-main"
+                onClick={() => setZoomOpen(true)}
+                aria-label={`Zoom photo of ${product.name}`}
+              >
                 <img
                   src={product.photo.src}
                   alt={product.photo.alt}
                   className={product.photo.fit}
                   style={{ objectPosition: product.photo.position ?? "center" }}
                 />
-              </div>
+                <span className="zoom-hint">
+                  <ZoomIcon />
+                  Zoom
+                </span>
+              </button>
               <div className="thumbs">
-                <button type="button" className="is-on" aria-label="Product photo">
+                <button type="button" className="is-on" aria-label="Product photo" onClick={() => setZoomOpen(true)}>
                   <img src={product.photo.src} alt="" />
                 </button>
               </div>
@@ -261,6 +281,14 @@ function ProductDetail({ product }: { product: Product }) {
         </div>
 
         {product.kind === "plant" ? (
+          <div className="care-meters">
+            <CareMeter label="Light" value={product.light === "low" ? 1 : product.light === "medium" ? 2 : 3} text={lightLabel[product.light]} />
+            <CareMeter label="CO2" value={product.co2 === "none" ? 0 : product.co2 === "optional" ? 2 : 3} text={co2Label[product.co2]} />
+            <CareMeter label="Growth" value={product.growthRate === "slow" ? 1 : product.growthRate === "medium" ? 2 : 3} text={growthLabel[product.growthRate]} />
+          </div>
+        ) : null}
+
+        {product.kind === "plant" ? (
           <div className="attr-row">
             <div className="attr">
               <SpecIcon name="growth" />
@@ -281,20 +309,28 @@ function ProductDetail({ product }: { product: Product }) {
 
         <dl className="spec-list">{specRows(product, sample)}</dl>
 
-        {product.kind === "hardscape" && <p className="prep-block">{product.prepNotes}</p>}
-        {product.kind === "dry-stock" && <p className="prep-block">{product.notes}</p>}
-
-        <section className="tips-block">
-          <h2>Care notes</h2>
-          {product.tips.map((tip) => (
-            <p key={tip}>{tip}</p>
-          ))}
-          <ul>
-            {product.highlights.map((line) => (
-              <li key={line}>{line}</li>
+        <div className="detail-accordions">
+          <details open>
+            <summary>Care notes</summary>
+            {product.tips.map((tip) => (
+              <p key={tip}>{tip}</p>
             ))}
-          </ul>
-        </section>
+            <ul>
+              {product.highlights.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+            {product.kind === "hardscape" ? <p>{product.prepNotes}</p> : null}
+            {product.kind === "dry-stock" ? <p>{product.notes}</p> : null}
+          </details>
+          <details>
+            <summary>Delivery</summary>
+            <p>
+              {site.deliveryLine}. {site.deliveryCharges}. Orders are confirmed on WhatsApp at{" "}
+              {site.whatsappDisplay}. There is no cart on this site.
+            </p>
+          </details>
+        </div>
 
         <p className="credit">
           Photo: {product.photo.author}, {product.photo.license}.{" "}
@@ -306,15 +342,27 @@ function ProductDetail({ product }: { product: Product }) {
           {product.photo.note ? ` ${product.photo.note}` : ""}
         </p>
 
-        <section className="related">
-          <h2>More in {category?.name ?? "the shop"}</h2>
-          <div className="product-grid">
-            {relatedProducts(product).map((item) => (
-              <ProductCard key={item.id} product={item} />
-            ))}
-          </div>
-        </section>
+        <Reveal>
+          <section className="related">
+            <h2>More in {category?.name ?? "the shop"}</h2>
+            <ProductRail products={relatedProducts(product, 8)} label={`more ${category?.name ?? "products"}`} />
+          </section>
+        </Reveal>
       </div>
+
+      {zoomOpen ? (
+        <div className="lightbox" role="dialog" aria-modal="true" aria-label={`${product.name} photo`}>
+          <button type="button" className="lightbox-close icon-btn" onClick={() => setZoomOpen(false)} aria-label="Close zoom">
+            <CloseIcon />
+          </button>
+          <img
+            src={product.photo.src}
+            alt={product.photo.alt}
+            className={product.photo.fit}
+            onClick={() => setZoomOpen(false)}
+          />
+        </div>
+      ) : null}
 
       <div className="order-dock">
         <a className="btn btn-green btn-lg btn-block" href={href}>
@@ -369,6 +417,20 @@ function qtyNoun(product: Product, unit?: string): string {
   return "Quantity";
 }
 
+function CareMeter({ label, value, text }: { label: string; value: number; text: string }) {
+  return (
+    <div className="care-meter">
+      <span>{label}</span>
+      <span className="demand-dots" aria-hidden="true">
+        {[1, 2, 3].map((step) => (
+          <i key={step} className={step <= value ? "on" : ""} />
+        ))}
+      </span>
+      <strong>{text}</strong>
+    </div>
+  );
+}
+
 function Spec({ icon, label, value }: { icon: string; label: string; value: string }) {
   return (
     <div>
@@ -383,12 +445,7 @@ function specRows(product: Product, sample: boolean) {
   if (product.kind === "plant") {
     return (
       <>
-        <Spec icon="growth" label="Difficulty" value={difficultyLabel[product.difficulty]} />
-        <Spec icon="place" label="Placement" value={placementLabel[product.placement]} />
-        <Spec icon="growth" label="Growth rate" value={growthLabel[product.growthRate]} />
         <Spec icon="height" label="Height" value={product.height} />
-        <Spec icon="light" label="Light demand" value={lightLabel[product.light]} />
-        <Spec icon="co2" label="CO2" value={co2Label[product.co2]} />
         <Spec
           icon="box"
           label="Sold as"

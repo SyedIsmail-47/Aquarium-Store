@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { catalog, heroPhoto } from "../data/catalog";
+import { catalog, categories, heroPhoto } from "../data/catalog";
 import type { Photo } from "../data/types";
 import { usePageTitle } from "../lib/title";
 
@@ -11,13 +11,18 @@ export function CreditsPage() {
 
   return (
     <div className="wrap credits">
-      <p className="kicker">
-        <Link to="/">Haram Aquatics</Link>
+      <p className="crumb">
+        <Link to="/">Home</Link>
+        <span>/</span>
+        <span>Photo credits</span>
       </p>
       <h1>Photo credits</h1>
       <p className="lede">
         Photos are free-licensed, or a labeled placeholder where no free photo of that exact
         plant was available. Swap them when the shop has its own pictures.
+      </p>
+      <p className="muted">
+        Category covers: {categories.map((category) => category.coverAlt).join(" · ")}
       </p>
       <ul>
         {[...photos.values()].map((photo) => (

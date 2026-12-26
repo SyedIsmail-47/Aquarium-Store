@@ -29,6 +29,8 @@ type OrderMessageInput = {
   askCity?: boolean;
   city?: string;
   comingSoon?: boolean;
+  /** Sample listings ask for today's price instead of placing a live order. */
+  inquiry?: boolean;
   /** Driftwood is priced per kg. Ask for the weight or size, and name the style. */
   askWeight?: boolean;
   weight?: string;
@@ -45,6 +47,9 @@ export function orderMessage(input: OrderMessageInput): string {
   const option = input.optionLabel ? ` (${input.optionLabel})` : "";
   if (input.comingSoon) {
     return `Hi ${site.storeName}! I'd like to be first in line for: ${input.name}${option}. Page: ${input.pageUrl}`;
+  }
+  if (input.inquiry) {
+    return `Hi ${site.storeName}! I'd like today's price and stock for: ${input.name}${option}. Page: ${input.pageUrl}`;
   }
   if (input.askWeight) {
     const style = input.style ?? input.name;

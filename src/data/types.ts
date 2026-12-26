@@ -155,6 +155,9 @@ export type Category = {
   blurb: string;
   icon: "plant" | "shrimp" | "wood" | "stone" | "gear" | "cube";
   pastel: Pastel;
+  /** Cover photo used on the homepage category cards. */
+  cover: string;
+  coverAlt: string;
   /** Equipment, stones, and cube tanks are still sample data. */
   sample?: boolean;
 };

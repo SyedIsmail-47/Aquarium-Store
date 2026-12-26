@@ -1,87 +1,97 @@
 import { Link } from "react-router-dom";
 import { ProductCard } from "../components/ProductCard";
-import { CategoryGlyph, WhatsAppIcon } from "../components/Icons";
+import { ArrowIcon } from "../components/Icons";
 import { site } from "../data/site";
 import {
   beginnerPicks,
-  bundleTotal,
-  bundleUnitLines,
+  catalog,
   categories,
   countInCategory,
   heroPhoto,
-  shrimpColorMeta,
-  shrimpColorsInStock,
-  catalog,
 } from "../data/queries";
-import { formatRs } from "../lib/money";
-import { bundleMessage, currentPageUrl, waLink } from "../lib/whatsapp";
+import { generalWaLink } from "../lib/whatsapp";
 import { usePageTitle } from "../lib/title";
 
 export function HomePage() {
   usePageTitle();
-  const picks = beginnerPicks();
-  const colors = shrimpColorsInStock();
+  const picks = beginnerPicks().slice(0, 8);
+  const shopWa = generalWaLink();
 
   return (
     <>
       <section className="hero">
-        <div className="wrap hero-grid">
+        <div className="hero-frame">
+          <img src={heroPhoto.src} alt={heroPhoto.alt} width={1600} height={900} />
           <div className="hero-copy">
-            <p className="kicker">{site.tagline}</p>
-            <h1>A Lahore shop for planted tanks.</h1>
-            <p className="lede">
-              Easy plants, colourful shrimp, wood, stones, and the gear that keeps them
-              going. Tell us what you're keeping — we'll help you order on WhatsApp.
+            <h1>Bring a planted tank to life</h1>
+            <p>
+              From the first bunch of stems to shrimp and driftwood, Haram Aquatics in Lahore
+              supplies planted-tank keepers across Pakistan. {site.tagline}.
             </p>
             <div className="hero-actions">
-              <Link className="btn btn-aqua btn-lg" to="/c/plants?difficulty=easy">
-                Start with easy plants
+              <Link className="btn btn-lg" to="/c/plants">
+                Shop plants
               </Link>
-              <a className="text-link" href="#picks">
-                See beginner picks
-              </a>
+              <Link className="btn btn-ghost btn-lg" to="/products">
+                All products
+              </Link>
             </div>
-            <ul className="trust">
-              <li>{site.cityLine}</li>
-              <li>{site.deliveryLine}</li>
-              <li>{site.whatsappDisplay}</li>
-            </ul>
-          </div>
-          <div className="hero-frame">
-            <img src={heroPhoto.src} alt={heroPhoto.alt} width={1280} height={720} />
-            <span className="hero-sticker">Beginner friendly</span>
           </div>
         </div>
       </section>
 
       <section className="section" aria-labelledby="cats-title">
         <div className="wrap">
-          <h2 id="cats-title">Shop by what you need</h2>
-          <div className="tile-grid">
+          <div className="section-head">
+            <div>
+              <h2 id="cats-title">Shop by category</h2>
+              <p className="section-lead">
+                Each group is listed on its own, so you can browse plants, shrimp, wood, and the
+                rest without mixing them together.
+              </p>
+            </div>
+            <Link className="text-link" to="/products">
+              View all products
+            </Link>
+          </div>
+          <div className="cat-grid">
             {categories.map((category) => (
-              <Link
-                key={category.id}
-                to={`/c/${category.id}`}
-                className={`tile pastel-${category.pastel}`}
-              >
-                <CategoryGlyph name={category.icon} />
-                <span className="tile-name">{category.name}</span>
-                <span className="tile-count">
-                  {category.sample ? "Sample list" : `${countInCategory(category.id)} in the shop`}
-                </span>
+              <Link key={category.id} to={`/c/${category.id}`} className="cat-card">
+                <img src={category.cover} alt={category.coverAlt} />
+                <div className="cat-body">
+                  <div>
+                    <h3>{category.name}</h3>
+                    <p className="cat-meta">
+                      {category.sample
+                        ? category.id === "cube-tanks"
+                          ? "Coming soon"
+                          : "Sample list"
+                        : `${countInCategory(category.id)} products`}
+                    </p>
+                    <p className="cat-meta">{category.blurb}</p>
+                  </div>
+                  <span className="cat-arrow" aria-hidden="true">
+                    <ArrowIcon />
+                  </span>
+                </div>
               </Link>
             ))}
           </div>
         </div>
       </section>
 
-      <section className="section" id="picks" aria-labelledby="picks-title">
+      <section className="section" aria-labelledby="picks-title">
         <div className="wrap">
           <div className="section-head">
-            <h2 id="picks-title">Beginner picks</h2>
-            <Link to="/c/plants?difficulty=easy">All easy plants</Link>
+            <div>
+              <h2 id="picks-title">Easy plants to start with</h2>
+              <p className="section-lead">Beginner-friendly plants from the shop rate list.</p>
+            </div>
+            <Link className="text-link" to="/c/plants?difficulty=easy">
+              All easy plants
+            </Link>
           </div>
-          <div className="card-row">
+          <div className="product-grid">
             {picks.map((product) => (
               <ProductCard key={product.id} product={product} />
             ))}
@@ -89,88 +99,91 @@ export function HomePage() {
         </div>
       </section>
 
-      <section className="section" id="colors" aria-labelledby="colors-title">
-        <div className="wrap">
-          <h2 id="colors-title">Shrimp colours</h2>
-          <p className="section-lead">Rs 400 per pair. Black, red, yellow, and orange Neocaridina.</p>
-          <div className="color-row">
-            {colors.map((color) => (
-              <Link key={color} to={`/c/shrimp?color=${color}`} className="color-chip">
-                <span className="swatch" style={{ background: shrimpColorMeta[color].swatch }} />
-                {shrimpColorMeta[color].label}
-              </Link>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="section" id="bundles" aria-labelledby="bundles-title">
-        <div className="wrap">
-          <h2 id="bundles-title">Starter bundles</h2>
-          <p className="section-lead">
-            Totals add up from the shop's rates. {site.deliveryCharges}.
-          </p>
-          <div className="bundle-grid">
-            {catalog.bundles.map((bundle) => {
-              const lines = bundleUnitLines(bundle);
-              const href = waLink(
-                bundleMessage(bundle.name, lines, currentPageUrl("/#bundles")),
-              );
-              return (
-                <article key={bundle.id} className={`bundle pastel-${bundle.pastel}`}>
-                  <h3>{bundle.name}</h3>
-                  <p>{bundle.tagline}</p>
-                  <ul>
-                    {lines.map((line) => (
-                      <li key={line.label}>
-                        {line.label} × {line.qty}
-                      </li>
-                    ))}
-                  </ul>
-                  <p className="price-tag">{formatRs(bundleTotal(bundle))}</p>
-                  <a className="btn btn-wa" href={href}>
-                    <WhatsAppIcon />
-                    Ask about this bundle
-                  </a>
-                </article>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      <section className="section" id="cubes" aria-labelledby="cubes-title">
+      <section className="section" aria-labelledby="order-title">
         <div className="wrap">
           <div className="section-head">
-            <h2 id="cubes-title">1-ft cubes, coming soon</h2>
-            <Link to="/c/cube-tanks">See the plan</Link>
+            <div>
+              <h2 id="order-title">How ordering works</h2>
+              <p className="section-lead">
+                There is no cart. Choose a product, then send the WhatsApp message with the size or
+                variant already filled in.
+              </p>
+            </div>
           </div>
-          <p className="section-lead">
-            Custom planted cubes are not in the shop yet. Message us if you want to be first.
-          </p>
-          <div className="card-grid">
+          <div className="order-steps">
+            <article>
+              <span>01</span>
+              <h3>Pick a plant, pair, or piece of wood</h3>
+              <p className="muted">Open a product page and choose the size, colour, or weight you want.</p>
+            </article>
+            <article>
+              <span>02</span>
+              <h3>Order on WhatsApp</h3>
+              <p className="muted">
+                The button opens WhatsApp to {site.whatsappDisplay} with the product named in the message.
+              </p>
+            </article>
+            <article>
+              <span>03</span>
+              <h3>Delivery across Pakistan</h3>
+              <p className="muted">{site.priceNote} We confirm stock and delivery from Lahore.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section className="section" aria-labelledby="help-title">
+        <div className="wrap">
+          <div className="help-band">
+            <div>
+              <h2 id="help-title">Need help choosing?</h2>
+              <p className="section-lead">
+                Start with easy plants, a pair of shrimp, or a kilo of wood. If you are unsure,
+                send a photo of the tank on WhatsApp.
+              </p>
+              <p>
+                <a className="btn" href={shopWa}>
+                  Ask the Lahore shop
+                </a>
+              </p>
+            </div>
+            <div className="faq">
+              <details>
+                <summary>How are plants sold?</summary>
+                <p>{site.bunchNote}. Some plants are sold as a patch, a stem, or a single plant. The product page shows the unit.</p>
+              </details>
+              <details>
+                <summary>What does driftwood cost?</summary>
+                <p>Driftwood is Rs 4,300 per kg. Tell us the style, weight, and the size that fits your tank.</p>
+              </details>
+              <details>
+                <summary>Are equipment and stones priced yet?</summary>
+                <p>{site.sampleNotice} Message us for today's prices rather than treating those pages as a live rate list.</p>
+              </details>
+              <details>
+                <summary>When will cube tanks be ready?</summary>
+                <p>Custom 1-ft planted cubes are coming soon. Message us if you want to be first in line.</p>
+              </details>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="section" aria-labelledby="more-title">
+        <div className="wrap">
+          <div className="section-head">
+            <h2 id="more-title">From the rest of the shop</h2>
+            <Link className="text-link" to="/products">
+              Browse everything
+            </Link>
+          </div>
+          <div className="product-grid">
             {catalog.products
-              .filter((product) => product.kind === "cube")
+              .filter((product) => product.categoryId !== "plants")
+              .slice(0, 8)
               .map((product) => (
                 <ProductCard key={product.id} product={product} />
               ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="section" id="customers" aria-labelledby="customers-title">
-        <div className="wrap">
-          <h2 id="customers-title">Happy customers</h2>
-          <p className="section-lead">Sample stories for this demo. Ahsan can swap in real messages.</p>
-          <div className="quote-grid">
-            {catalog.testimonials.map((note) => (
-              <blockquote key={note.id}>
-                <p>“{note.quote}”</p>
-                <footer>
-                  {note.name} · {note.city}
-                </footer>
-              </blockquote>
-            ))}
           </div>
         </div>
       </section>

@@ -20,7 +20,7 @@ export const site = {
   /** On plant pages and the plant category. */
   bunchNote: "1 Bunch = 5 to 6 stems",
   sampleNotice:
-    "Equipment, stones, dry stock, and cube tanks are still sample prices.",
+    "Equipment, stones, sand, gravel, soil, and cube tanks are sample listings. Ask on WhatsApp for today's prices.",
   /** wa.me number. The only phone used anywhere on the site. */
   whatsappNumber: "923328421247",
   /** Shown in the header, footer, and contact area. */

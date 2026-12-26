@@ -103,7 +103,7 @@ const placeholder = (file: string, name: string): Photo =>
     undefined,
     "",
     "contain",
-    "No free photo of this exact plant yet. The shop can swap in its own picture.",
+    "Photograph coming soon. The shop can swap in its own picture.",
   );
 
 export const livePlants: PlantProduct[] = [
@@ -155,13 +155,13 @@ export const livePlants: PlantProduct[] = [
     sell: patch(450),
     photo: shot(
       "/images/pearlweed.jpg",
-      "Botanical drawing of Micranthemum micranthemoides stems",
-      "Britton, N.L., and A. Brown, 1913",
-      "Public domain",
-      undefined,
-      "https://commons.wikimedia.org/wiki/File:Micranthemum_micranthemoides_BB-1913.png",
-      "contain",
-      "Botanical drawing of the species, cropped to the stems.",
+      "Pearlweed, Micranthemum glomeratum, growing emersed",
+      "Obsidian Soul",
+      "CC0",
+      CC0,
+      "https://commons.wikimedia.org/wiki/File:Micranthemum_glomeratum_(pearlweed)_03.jpg",
+      "cover",
+      "Photo is Micranthemum glomeratum, the plant usually sold as pearlweed. Underwater leaves stay smaller.",
     ),
   }),
   plant({

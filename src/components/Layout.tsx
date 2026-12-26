@@ -1,10 +1,17 @@
-import { useEffect } from "react";
-import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
-import { categories } from "../data/catalog";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { catalog, categories } from "../data/catalog";
+import { matchesQuery } from "../data/queries";
 import { site, telHref } from "../data/site";
-import { useOrder } from "../context/OrderContext";
 import { generalWaLink } from "../lib/whatsapp";
-import { FacebookIcon, InstagramIcon, WhatsAppIcon } from "./Icons";
+import {
+  CloseIcon,
+  FacebookIcon,
+  InstagramIcon,
+  MenuIcon,
+  SearchIcon,
+  WhatsAppIcon,
+} from "./Icons";
 
 function SocialLinks({ className = "" }: { className?: string }) {
   return (
@@ -25,112 +32,189 @@ function SocialLinks({ className = "" }: { className?: string }) {
 
 export function Layout() {
   const { pathname } = useLocation();
-  const { order } = useOrder();
+  const navigate = useNavigate();
   const shopWa = generalWaLink();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [query, setQuery] = useState("");
 
   useEffect(() => {
     window.scrollTo(0, 0);
+    setMenuOpen(false);
+    setSearchOpen(false);
   }, [pathname]);
+
+  const results = useMemo(() => {
+    if (!query.trim()) return [];
+    return catalog.products.filter((product) => matchesQuery(product, query)).slice(0, 8);
+  }, [query]);
+
+  function submitSearch(event: FormEvent) {
+    event.preventDefault();
+    const next = query.trim();
+    navigate(next ? `/products?q=${encodeURIComponent(next)}` : "/products");
+    setSearchOpen(false);
+  }
 
   return (
     <>
       <a className="skip" href="#main">
         Skip to content
       </a>
-      <div className="announce">
-        <p>
-          {site.city} shop · {site.deliveryLine}. {site.priceNote}
-        </p>
-      </div>
       <header className="site-header">
-        <div className="wrap header-bar">
+        <div className="wrap header-inner">
+          <button
+            className="icon-btn menu-toggle"
+            type="button"
+            aria-label="Open menu"
+            onClick={() => setMenuOpen(true)}
+          >
+            <MenuIcon />
+          </button>
           <Link to="/" className="brand" aria-label={site.storeName}>
-            <img src="/brand/logo.png" alt="Haram Aquatics" />
+            <img src="/brand/badge.png" alt="" />
+            <span className="wordmark">
+              <strong>{site.storeName}</strong>
+              <span>{site.tagline}</span>
+            </span>
           </Link>
-          <div className="header-actions">
-            {order ? (
-              <a className="btn btn-order" href={order.href}>
-                {order.label}
-              </a>
-            ) : null}
-            <a className="btn btn-wa" href={shopWa}>
+          <nav className="main-nav" aria-label="Primary">
+            <NavLink to="/products">Products</NavLink>
+            <NavLink to="/c/plants">Plants</NavLink>
+            <NavLink to="/c/shrimp">Shrimp</NavLink>
+            <NavLink to="/c/driftwood">Driftwood</NavLink>
+            <NavLink to="/care">Care</NavLink>
+          </nav>
+          <div className="header-tools">
+            <a className="btn header-cta" href={shopWa}>
               <WhatsAppIcon />
-              WhatsApp
+              Order on WhatsApp
             </a>
+            <button
+              className="icon-btn"
+              type="button"
+              aria-label="Search products"
+              onClick={() => setSearchOpen(true)}
+            >
+              <SearchIcon />
+            </button>
           </div>
         </div>
-        <nav className="cat-nav" aria-label="Categories">
-          <div className="wrap cat-nav-row">
-            {categories.map((category) => (
-              <NavLink key={category.id} to={`/c/${category.id}`}>
-                {category.short}
-              </NavLink>
-            ))}
-          </div>
-        </nav>
       </header>
       <main id="main">
         <Outlet />
       </main>
-      <section className="contact-band" aria-label="Contact Haram Aquatics">
-        <div className="wrap contact-inner">
-          <p className="kicker">{site.tagline}</p>
-          <h2>Message the Lahore shop</h2>
-          <p className="contact-lead">
-            {site.cityLine}. {site.deliveryLine}.
-          </p>
-          <a className="phone" href={telHref}>
-            {site.whatsappDisplay}
-          </a>
-          <div className="contact-row">
-            <a className="btn btn-wa btn-lg" href={shopWa}>
-              <WhatsAppIcon />
-              WhatsApp {site.whatsappDisplay}
-            </a>
+      <footer className="site-footer">
+        <div className="wrap footer-main">
+          <div>
+            <div className="footer-brand">
+              <img src="/brand/badge.png" alt="" />
+              <div>
+                <strong>{site.storeName}</strong>
+                <p>{site.tagline}</p>
+              </div>
+            </div>
+            <p>
+              {site.cityLine}. {site.deliveryLine}.
+            </p>
+            <p>
+              WhatsApp <a className="footer-phone" href={telHref}>{site.whatsappDisplay}</a>
+            </p>
             <SocialLinks />
           </div>
-          {site.instagramUrl ? (
-            <p className="handle">
-              <a href={site.instagramUrl} target="_blank" rel="noreferrer">
-                {site.instagramHandle}
-              </a>
-            </p>
-          ) : null}
-        </div>
-      </section>
-      <footer className="site-footer">
-        <div className="wrap footer-grid">
-          <div>
-            <img className="footer-logo" src="/brand/logo.png" alt="Haram Aquatics" />
-            <p className="tagline">{site.tagline}</p>
-            <p>
-              {site.ownerName} · {site.cityLine}
-            </p>
-            <p>{site.deliveryLine}</p>
-            <p>
-              <a href={telHref}>{site.whatsappDisplay}</a>
-            </p>
-            <SocialLinks className="footer-socials" />
-          </div>
-          <nav aria-label="Footer">
+          <nav className="footer-col" aria-label="Shop">
             <p className="footer-label">Shop</p>
+            <Link to="/products">All products</Link>
             {categories.map((category) => (
               <Link key={category.id} to={`/c/${category.id}`}>
                 {category.name}
               </Link>
             ))}
           </nav>
-          <div>
-            <p className="footer-label">A note on prices</p>
-            <p>Plants, driftwood, and shrimp are the shop's rates.</p>
-            <p>{site.sampleNotice}</p>
-            <p>{site.deliveryCharges}.</p>
-            <p>{site.bunchNote}.</p>
-            <p>Photos are free-licensed, credited on the photo page.</p>
+          <div className="footer-col">
+            <p className="footer-label">Help</p>
+            <Link to="/care">Plant and shrimp care</Link>
             <Link to="/credits">Photo credits</Link>
+            <a href={shopWa}>Message the shop</a>
+            {site.instagramUrl ? (
+              <a href={site.instagramUrl} target="_blank" rel="noreferrer">
+                {site.instagramHandle}
+              </a>
+            ) : null}
+          </div>
+          <div className="footer-col">
+            <p className="footer-label">Prices</p>
+            <p>Plants, shrimp, and driftwood use the shop rates.</p>
+            <p>{site.sampleNotice}</p>
+            <p>{site.priceNote}</p>
+          </div>
+        </div>
+        <div className="footer-bar">
+          <div className="wrap">
+            <span>© {new Date().getFullYear()} {site.storeName}</span>
+            <span>{site.deliveryCharges}</span>
           </div>
         </div>
       </footer>
+
+      {menuOpen ? (
+        <div className="menu-drawer" onClick={() => setMenuOpen(false)}>
+          <div className="menu-panel" onClick={(event) => event.stopPropagation()}>
+            <div className="drawer-head">
+              <strong>Menu</strong>
+              <button className="icon-btn" type="button" aria-label="Close menu" onClick={() => setMenuOpen(false)}>
+                <CloseIcon />
+              </button>
+            </div>
+            <nav>
+              <Link to="/products">All products</Link>
+              {categories.map((category) => (
+                <Link key={category.id} to={`/c/${category.id}`}>
+                  {category.name}
+                </Link>
+              ))}
+              <Link to="/care">Care</Link>
+              <a href={shopWa}>Order on WhatsApp</a>
+            </nav>
+          </div>
+        </div>
+      ) : null}
+
+      {searchOpen ? (
+        <div className="search-drawer" onClick={() => setSearchOpen(false)}>
+          <div className="search-panel" onClick={(event) => event.stopPropagation()}>
+            <div className="drawer-head">
+              <strong>Search</strong>
+              <button className="icon-btn" type="button" aria-label="Close search" onClick={() => setSearchOpen(false)}>
+                <CloseIcon />
+              </button>
+            </div>
+            <form onSubmit={submitSearch}>
+              <label className="search-field">
+                <SearchIcon />
+                <input
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                  placeholder="Search plants, shrimp, wood…"
+                  autoFocus
+                />
+              </label>
+            </form>
+            <div className="search-results">
+              {results.map((product) => (
+                <Link key={product.id} to={`/p/${product.slug}`}>
+                  <img src={product.photo.src} alt="" />
+                  <span>
+                    <strong>{product.name}</strong>
+                    <br />
+                    <span className="muted">{product.summary}</span>
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </div>
+      ) : null}
     </>
   );
 }

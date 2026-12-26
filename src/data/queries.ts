@@ -96,6 +96,7 @@ export function minPrice(product: Product): number | null {
 
 export function cardPriceText(product: Product): string {
   if (product.kind === "cube") return "Coming soon";
+  if (isSampleCategory(product.categoryId)) return "Sample · ask on WhatsApp";
   if (product.kind === "shrimp") return `${formatRs(product.pricePerPair)} per pair`;
   if (product.kind === "hardscape" && product.pricePerKg != null) {
     return `${formatRs(product.pricePerKg)} per kg`;
@@ -113,6 +114,19 @@ export function cardPriceText(product: Product): string {
   }
   const first = product.options[0]?.price;
   return formatRs(first ?? amount);
+}
+
+export function productSearchText(product: Product): string {
+  const bits = [product.name, product.summary, product.group, product.categoryId];
+  if (product.kind === "plant") bits.push(product.latinName, product.difficulty, product.placement, product.light);
+  if (product.kind === "shrimp") bits.push(product.variety, product.color);
+  return bits.join(" ").toLowerCase();
+}
+
+export function matchesQuery(product: Product, query: string): boolean {
+  const needle = query.trim().toLowerCase();
+  if (!needle) return true;
+  return productSearchText(product).includes(needle);
 }
 
 export function stockText(product: Product): string | null {

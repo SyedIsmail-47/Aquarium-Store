@@ -1,8 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ProductCard } from "../components/ProductCard";
-import { CheckIcon, SpecIcon, WhatsAppIcon } from "../components/Icons";
-import { useOrder } from "../context/OrderContext";
+import { SpecIcon, WhatsAppIcon } from "../components/Icons";
 import { site } from "../data/site";
 import type { Product, SellOption } from "../data/types";
 import {
@@ -21,12 +20,13 @@ const placementLabel = {
   midground: "Midground",
   background: "Background",
   floating: "Floating",
-  epiphyte: "On wood or rock",
+  epiphyte: "Plants for wood and stone",
 } as const;
 
 const lightLabel = { low: "Low", medium: "Medium", high: "High" } as const;
-const co2Label = { none: "No CO2", optional: "CO2 optional", required: "CO2 needed" } as const;
-const growthLabel = { slow: "Slow", medium: "Steady", fast: "Fast" } as const;
+const co2Label = { none: "None", optional: "Optional", required: "Needed" } as const;
+const growthLabel = { slow: "Slow", medium: "Medium", fast: "Fast" } as const;
+const difficultyLabel = { easy: "Easy", medium: "Medium", advanced: "Advanced" } as const;
 
 const suitedLabel = {
   planted: "Planted tanks",
@@ -42,8 +42,8 @@ export function ProductPage() {
   if (!product) {
     return (
       <div className="wrap page-miss">
-        <h1>We can't find that one</h1>
-        <Link to="/">Back to Haram Aquatics</Link>
+        <h1>We can't find that product</h1>
+        <Link to="/products">Browse all products</Link>
       </div>
     );
   }
@@ -53,7 +53,7 @@ export function ProductPage() {
 
 function ProductDetail({ product }: { product: Product }) {
   const category = getCategory(product.categoryId);
-  const { setOrder } = useOrder();
+  const sample = isSampleCategory(product.categoryId);
   const perKg = product.kind === "hardscape" && product.pricePerKg != null;
   const initialOption =
     product.kind === "cube"
@@ -69,7 +69,7 @@ function ProductDetail({ product }: { product: Product }) {
   const selected = useMemo(() => {
     if (product.kind === "shrimp") {
       return {
-        label: undefined as string | undefined,
+        label: "per pair" as string | undefined,
         price: product.pricePerPair,
         unit: "per pair" as string | undefined,
         dimensions: undefined as string | undefined,
@@ -77,13 +77,13 @@ function ProductDetail({ product }: { product: Product }) {
     }
     if (product.kind === "cube") {
       const planned = product.plannedOptions.find((option) => option.id === optionId) ?? product.plannedOptions[0];
-      return { label: planned.label, price: planned.plannedFrom, unit: undefined, dimensions: planned.note };
+      return { label: planned.label, price: undefined, unit: undefined, dimensions: planned.note };
     }
     if (product.kind === "hardscape" && product.pricePerKg != null) {
       return { label: product.name, price: product.pricePerKg, unit: "per kg", dimensions: undefined };
     }
     const option = product.options.find((item) => item.id === optionId) ?? product.options[0];
-    return { label: option.label, price: option.price, unit: option.unit, dimensions: option.dimensions, note: option.note };
+    return { label: option.label, price: option.price, unit: option.unit, dimensions: option.dimensions };
   }, [optionId, product]);
 
   const pageUrl = currentPageUrl(`/p/${product.slug}`);
@@ -97,25 +97,22 @@ function ProductDetail({ product }: { product: Product }) {
     askCity: product.kind === "shrimp",
     city,
     comingSoon: product.kind === "cube",
+    inquiry: sample && product.kind !== "cube",
     askWeight: perKg,
     weight,
     style: perKg ? product.name : undefined,
   });
   const href = waLink(message);
-  const cta = product.kind === "cube" ? "Message us to be first" : "Order on WhatsApp";
+  const cta =
+    product.kind === "cube" ? "Ask on WhatsApp" : sample ? "Ask on WhatsApp" : "Order on WhatsApp";
 
-  useEffect(() => {
-    setOrder({ href, label: product.kind === "cube" ? "Be first" : "Order" });
-    return () => setOrder(null);
-  }, [href, product.kind, setOrder]);
-
-  const unit = selected.price ?? 0;
-  const total = product.kind === "cube" || perKg ? null : unit * qty;
   const minQty = product.kind === "shrimp" ? product.minimumOrder : 1;
   const priceText =
     product.kind === "cube"
       ? "Coming soon"
-      : `${formatRs(unit)}${selected.unit ? ` ${selected.unit}` : ""}`;
+      : sample
+        ? "Sample listing · ask for today's price"
+        : `${formatRs(selected.price ?? 0)}${selected.unit ? ` ${selected.unit}` : ""}`;
   const showOptions =
     product.kind !== "shrimp" && product.kind !== "cube" && !perKg && product.options.length > 1;
 
@@ -124,45 +121,54 @@ function ProductDetail({ product }: { product: Product }) {
       <div className="wrap">
         <p className="crumb">
           <Link to="/">Home</Link>
-          <span aria-hidden="true"> / </span>
+          <span>/</span>
+          <Link to="/products">Products</Link>
+          <span>/</span>
           {category ? <Link to={`/c/${category.id}`}>{category.name}</Link> : null}
+          <span>/</span>
+          <span>{product.name}</span>
         </p>
+
         <div className="product-hero">
-          <div className={`photo-panel pastel-${product.pastel}`}>
-            <img
-              src={product.photo.src}
-              alt={product.photo.alt}
-              className={product.photo.fit}
-              style={{ objectPosition: product.photo.position ?? "center" }}
-            />
+          <div>
+            <div className="gallery">
+              <div className="gallery-main">
+                <img
+                  src={product.photo.src}
+                  alt={product.photo.alt}
+                  className={product.photo.fit}
+                  style={{ objectPosition: product.photo.position ?? "center" }}
+                />
+              </div>
+              <div className="thumbs">
+                <button type="button" className="is-on" aria-label="Product photo">
+                  <img src={product.photo.src} alt="" />
+                </button>
+              </div>
+            </div>
           </div>
+
           <div className="buybox">
-            {product.kind === "plant" && <p className="latin">{product.latinName}</p>}
-            {product.kind === "shrimp" && (
-              <p className="latin">
-                {product.variety} · {shrimpColorMeta[product.color].label}
-              </p>
-            )}
+            <p className="product-kicker">
+              {product.kind === "plant"
+                ? product.latinName
+                : product.kind === "shrimp"
+                  ? `${product.variety} · ${shrimpColorMeta[product.color].label}`
+                  : category?.name}
+            </p>
             <h1>{product.name}</h1>
             <p className="summary">{product.summary}</p>
-            <p className={`price-tag price-lg${product.kind === "cube" ? " is-soon" : ""}`}>{priceText}</p>
-            {product.kind === "cube" && selected.price ? (
-              <p className="planned">Planned from {formatRs(selected.price)} — not a live price. Sample plan.</p>
+            <p className="price-line">{priceText}</p>
+            {product.kind === "cube" ? (
+              <p className="muted">Price to be announced. This is not a live shop price.</p>
+            ) : sample ? (
+              <p className="muted">Sample content. WhatsApp us for today's price. {site.deliveryCharges}.</p>
             ) : (
-              <p className="charges">{site.priceNote}</p>
+              <p className="muted">{site.priceNote}</p>
             )}
-            {product.kind === "plant" ? <p className="rate-note">{site.bunchNote}</p> : null}
-            {isSampleCategory(product.categoryId) && product.kind !== "cube" ? (
-              <p className="sample-banner">Sample price — not on the live rate list yet.</p>
+            {product.kind === "plant" && product.options.some((option) => option.unit === "per bunch") ? (
+              <p className="muted">{site.bunchNote}.</p>
             ) : null}
-            {total != null && qty > 1 ? (
-              <p className="line-total">
-                {product.kind === "shrimp"
-                  ? `${qty} ${qty === 1 ? "pair" : "pairs"} · ${formatRs(total)}`
-                  : `${qty} × ${priceText} · ${formatRs(total)}`}
-              </p>
-            ) : null}
-            <p className="stock-line">{stockLine(product, perKg)}</p>
 
             {showOptions && (
               <OptionChips
@@ -172,6 +178,7 @@ function ProductDetail({ product }: { product: Product }) {
                 options={product.options}
                 selected={optionId}
                 onSelect={setOptionId}
+                hidePrice={sample}
               />
             )}
             {product.kind === "cube" && (
@@ -192,11 +199,11 @@ function ProductDetail({ product }: { product: Product }) {
                 </div>
               </fieldset>
             )}
-            {selected.dimensions ? <p className="dims">{selected.dimensions}</p> : null}
+            {selected.dimensions ? <p className="muted">{selected.dimensions}</p> : null}
 
             {perKg && (
-              <label className="city">
-                Desired weight / size
+              <label className="weight-field">
+                <span className="field-label">Desired weight / size</span>
                 <input
                   value={weight}
                   onChange={(event) => setWeight(event.target.value)}
@@ -218,10 +225,10 @@ function ProductDetail({ product }: { product: Product }) {
               </label>
             )}
 
-            {product.kind !== "cube" && !perKg && (
+            {product.kind !== "cube" && !perKg && !sample && (
               <div className="qty">
-                <span id="qty-label">{qtyNoun(product, selected.unit)}</span>
-                <div className="stepper" role="group" aria-labelledby="qty-label">
+                <span className="field-label">{qtyNoun(product, selected.unit)}</span>
+                <div className="stepper" role="group" aria-label="Quantity">
                   <button type="button" onClick={() => setQty((value) => Math.max(minQty, value - 1))} aria-label="Fewer">
                     −
                   </button>
@@ -230,25 +237,12 @@ function ProductDetail({ product }: { product: Product }) {
                     +
                   </button>
                 </div>
-                <div className="choice-row">
-                  {quickQuantities(product).map((amount) => (
-                    <button
-                      key={amount}
-                      type="button"
-                      className={qty === amount ? "chip is-on" : "chip"}
-                      aria-pressed={qty === amount}
-                      onClick={() => setQty(amount)}
-                    >
-                      ×{amount}
-                    </button>
-                  ))}
-                </div>
               </div>
             )}
 
             {product.kind === "shrimp" && (
               <label className="city">
-                Delivery city
+                <span className="field-label">Delivery city</span>
                 <input
                   value={city}
                   onChange={(event) => setCity(event.target.value)}
@@ -258,51 +252,63 @@ function ProductDetail({ product }: { product: Product }) {
               </label>
             )}
 
-            <a className="btn btn-wa btn-lg btn-block" href={href}>
+            <a className="btn btn-green btn-lg btn-block" href={href}>
               <WhatsAppIcon />
               {cta}
             </a>
-            <p className="preview">
-              <span>We'll send: </span>
-              {message}
-            </p>
+            <p className="muted">WhatsApp {site.whatsappDisplay}. {site.deliveryLine}.</p>
           </div>
         </div>
 
-        <ul className="ticks">
-          {product.highlights.map((line) => (
-            <li key={line}>
-              <CheckIcon />
-              {line}
-            </li>
-          ))}
-        </ul>
+        {product.kind === "plant" ? (
+          <div className="attr-row">
+            <div className="attr">
+              <SpecIcon name="growth" />
+              <div>
+                <strong>Difficulty</strong>
+                <span>{difficultyLabel[product.difficulty]}</span>
+              </div>
+            </div>
+            <div className="attr">
+              <SpecIcon name="place" />
+              <div>
+                <strong>Placement in the tank</strong>
+                <span>{placementLabel[product.placement]}</span>
+              </div>
+            </div>
+          </div>
+        ) : null}
 
-        <section className="spec-panel" aria-label="Details">
-          <h2>Details</h2>
-          <dl>{specRows(product)}</dl>
-          {product.kind === "hardscape" && <p className="prep">{product.prepNotes}</p>}
-          {product.kind === "dry-stock" && <p className="prep">{product.notes}</p>}
-        </section>
+        <dl className="spec-list">{specRows(product, sample)}</dl>
 
-        <aside className="tips">
-          <h2>Tips for beginners</h2>
+        {product.kind === "hardscape" && <p className="prep-block">{product.prepNotes}</p>}
+        {product.kind === "dry-stock" && <p className="prep-block">{product.notes}</p>}
+
+        <section className="tips-block">
+          <h2>Care notes</h2>
           {product.tips.map((tip) => (
             <p key={tip}>{tip}</p>
           ))}
-        </aside>
+          <ul>
+            {product.highlights.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+        </section>
 
         <p className="credit">
           Photo: {product.photo.author}, {product.photo.license}.{" "}
-          <a href={product.photo.sourcePage} target="_blank" rel="noreferrer">
-            Source
-          </a>
+          {product.photo.sourcePage ? (
+            <a href={product.photo.sourcePage} target="_blank" rel="noreferrer">
+              Source
+            </a>
+          ) : null}
           {product.photo.note ? ` ${product.photo.note}` : ""}
         </p>
 
         <section className="related">
-          <h2>More in {category?.short ?? "the shop"}</h2>
-          <div className="card-grid">
+          <h2>More in {category?.name ?? "the shop"}</h2>
+          <div className="product-grid">
             {relatedProducts(product).map((item) => (
               <ProductCard key={item.id} product={item} />
             ))}
@@ -311,7 +317,7 @@ function ProductDetail({ product }: { product: Product }) {
       </div>
 
       <div className="order-dock">
-        <a className="btn btn-wa btn-lg btn-block" href={href}>
+        <a className="btn btn-green btn-lg btn-block" href={href}>
           <WhatsAppIcon />
           {cta}
         </a>
@@ -325,11 +331,13 @@ function OptionChips({
   options,
   selected,
   onSelect,
+  hidePrice,
 }: {
   legend: string;
   options: SellOption[];
   selected: string;
   onSelect: (id: string) => void;
+  hidePrice?: boolean;
 }) {
   return (
     <fieldset className="choice">
@@ -344,7 +352,7 @@ function OptionChips({
             onClick={() => onSelect(option.id)}
           >
             {option.label}
-            {option.price != null ? <small>{formatRs(option.price)}</small> : null}
+            {!hidePrice && option.price != null ? <small>{formatRs(option.price)}</small> : null}
           </button>
         ))}
       </div>
@@ -361,23 +369,6 @@ function qtyNoun(product: Product, unit?: string): string {
   return "Quantity";
 }
 
-function quickQuantities(product: Product): number[] {
-  if (product.kind === "shrimp") return [1, 2, 5, 10];
-  if (product.kind === "dry-stock") return [1, 2, 3];
-  return [1, 2, 3, 5];
-}
-
-function stockLine(product: Product, perKg: boolean): string {
-  if (product.kind === "cube") return "Coming soon — not in the shop yet.";
-  if (perKg) return "Priced per kg. Tell us the weight and the size you want.";
-  if (product.kind === "shrimp") return "Sold in pairs. Confirm today's stock on WhatsApp.";
-  if (!isSampleCategory(product.categoryId)) return "Confirm today's stock on WhatsApp.";
-  if (product.stockCount != null) {
-    return product.stockCount <= 3 ? `Low stock · ${product.stockCount} left` : `${product.stockCount} in stock`;
-  }
-  return product.inStock ? "In stock" : "Ask us — this one may need a restock";
-}
-
 function Spec({ icon, label, value }: { icon: string; label: string; value: string }) {
   return (
     <div>
@@ -388,15 +379,16 @@ function Spec({ icon, label, value }: { icon: string; label: string; value: stri
   );
 }
 
-function specRows(product: Product) {
+function specRows(product: Product, sample: boolean) {
   if (product.kind === "plant") {
     return (
       <>
-        <Spec icon="light" label="Light" value={lightLabel[product.light]} />
-        <Spec icon="co2" label="CO2" value={co2Label[product.co2]} />
-        <Spec icon="growth" label="Growth" value={growthLabel[product.growthRate]} />
-        <Spec icon="height" label="Height" value={product.height} />
+        <Spec icon="growth" label="Difficulty" value={difficultyLabel[product.difficulty]} />
         <Spec icon="place" label="Placement" value={placementLabel[product.placement]} />
+        <Spec icon="growth" label="Growth rate" value={growthLabel[product.growthRate]} />
+        <Spec icon="height" label="Height" value={product.height} />
+        <Spec icon="light" label="Light demand" value={lightLabel[product.light]} />
+        <Spec icon="co2" label="CO2" value={co2Label[product.co2]} />
         <Spec
           icon="box"
           label="Sold as"
@@ -413,7 +405,7 @@ function specRows(product: Product) {
         <Spec icon="drop" label="pH" value={product.water.ph} />
         <Spec icon="drop" label="GH" value={product.water.gh} />
         <Spec icon="box" label="Sold as" value="Pairs" />
-        <Spec icon="box" label="Minimum" value={`${product.minimumOrder} pair`} />
+        <Spec icon="box" label="Price" value={`${formatRs(product.pricePerPair)} per pair`} />
       </>
     );
   }
@@ -427,6 +419,7 @@ function specRows(product: Product) {
         {product.features.map((feature) => (
           <Spec key={feature} icon="growth" label="Good to know" value={feature} />
         ))}
+        {sample ? <Spec icon="box" label="Price" value="Sample · ask on WhatsApp" /> : null}
       </>
     );
   }
@@ -446,9 +439,10 @@ function specRows(product: Product) {
             key={option.id}
             icon="size"
             label={option.label}
-            value={`${option.dimensions ?? ""}${option.price != null ? ` · ${formatRs(option.price)}` : ""}`}
+            value={sample ? option.dimensions ?? "Ask on WhatsApp" : `${option.dimensions ?? ""}${option.price != null ? ` · ${formatRs(option.price)}` : ""}`}
           />
         ))}
+        {sample ? <Spec icon="box" label="Price" value="Sample · ask on WhatsApp" /> : null}
       </>
     );
   }
@@ -465,9 +459,10 @@ function specRows(product: Product) {
             key={option.id}
             icon="box"
             label={option.label}
-            value={`${option.dimensions ?? "pack"}${option.price != null ? ` · ${formatRs(option.price)}` : ""}`}
+            value={sample ? option.dimensions ?? "Ask on WhatsApp" : `${option.dimensions ?? "pack"}${option.price != null ? ` · ${formatRs(option.price)}` : ""}`}
           />
         ))}
+        {sample ? <Spec icon="box" label="Price" value="Sample · ask on WhatsApp" /> : null}
       </>
     );
   }
@@ -476,6 +471,7 @@ function specRows(product: Product) {
       {product.plannedOptions.map((option) => (
         <Spec key={option.id} icon="box" label={option.label} value={option.note} />
       ))}
+      <Spec icon="box" label="Status" value="Coming soon" />
     </>
   );
 }

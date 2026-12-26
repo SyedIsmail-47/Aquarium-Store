@@ -148,6 +148,44 @@ export function CategoryGlyph({ name }: { name: string }) {
   );
 }
 
+export function LightIcon({ className }: IconProps) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <circle cx="12" cy="12" r="3.5" stroke="currentColor" strokeWidth="1.8" />
+      <path d="M12 3v2.2M12 18.8V21M3 12h2.2M18.8 12H21M5.6 5.6l1.6 1.6M16.8 16.8l1.6 1.6M18.4 5.6l-1.6 1.6M7.2 16.8l-1.6 1.6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function Co2Icon({ className }: IconProps) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M9 4h6v3H9z" stroke="currentColor" strokeWidth="1.8" />
+      <path d="M8 7h8v11a3 3 0 0 1-3 3h-2a3 3 0 0 1-3-3V7z" stroke="currentColor" strokeWidth="1.8" />
+      <path d="M10 12h4M10 15h4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function FertilizerIcon({ className }: IconProps) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M9 3h6l1 4H8l1-4z" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
+      <path d="M8 7h8l1.5 12.5A2 2 0 0 1 15.5 22h-7a2 2 0 0 1-2-2.5L8 7z" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
+      <path d="M12 11v6M9.5 14h5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function ZoomIcon({ className }: IconProps) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <circle cx="11" cy="11" r="6.5" stroke="currentColor" strokeWidth="1.8" />
+      <path d="M16 16.5 21 21M11 8.5v5M8.5 11h5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 export function SpecIcon({ name }: { name: string }) {
   return (
     <svg className="spec-icon" viewBox="0 0 24 24" aria-hidden="true">

@@ -129,7 +129,7 @@ export function CatalogPage({ all = false }: { all?: boolean }) {
 
   const title = all ? "All products" : category!.name;
   const blurb = all
-    ? "Every plant, shrimp colour, driftwood style, and sample listing in one place. Live rates are in PKR. Delivery charges are separate."
+    ? "The full shop in one list. Live rates are in PKR, and delivery charges are separate."
     : category!.blurb;
 
   return (
